@@ -1,2 +1,4 @@
-{{-- Keris --}}
-{{-- World --}}
+{{-- Keris' Comment --}}
+<AdwApplication title="Hello Keris!" valign="center">
+  <AdwText>Hello Keris!</AdwText>
+</AdwApplication>

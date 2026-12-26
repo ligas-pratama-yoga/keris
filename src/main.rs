@@ -5,12 +5,19 @@ enum TokenKind {
     Text,
     CommentOpen,  // {{--
     CommentClose, // --}}
-    CommentBody,
-    Eof, // All between CommentOpen and CommentClose
+    CommentBody,  // All between CommentOpen and CommentClose
+    TagOpen,      // <Name
+    TagClose,     // >
+    TagOpenClose, // </Name
+    TagAttr,
+    TagAttrValue,
+    Eq,
+    Eof,
 }
 
 enum Mode {
     Text, // Might be the default?
+    Tag,
     Comment,
 }
 
@@ -28,6 +35,7 @@ struct KerisLexer {
 }
 
 impl KerisLexer {
+    // i think i need to make it string slice with some lifetime
     pub fn new(src: &String) -> Self {
         let source = String::from(src);
         Self {
@@ -36,6 +44,7 @@ impl KerisLexer {
             mode: Mode::Text,
         }
     }
+
     pub fn tokenize(&mut self) -> Vec<Token> {
         let mut tokens = Vec::<Token>::new();
         loop {
@@ -61,6 +70,7 @@ impl KerisLexer {
         match self.mode {
             Mode::Text => self.lex_text(),
             Mode::Comment => self.lex_comment(),
+            Mode::Tag => self.lex_tag(),
         }
     }
 
@@ -78,10 +88,36 @@ impl KerisLexer {
             };
         }
 
-        // Find another {{--
+        if rest.starts_with("</") {
+            let start_index = self.pos;
+            self.pos += 2;
+            self.consume_tag_name();
+            self.mode = Mode::Tag;
+            return Token {
+                kind: TokenKind::TagOpenClose,
+                start: start_index,
+                end: self.pos,
+            };
+        }
+
+        if rest.starts_with("<") {
+            let start_index = self.pos;
+            self.pos += 1;
+            self.consume_tag_name();
+            self.mode = Mode::Tag;
+            return Token {
+                kind: TokenKind::TagOpen,
+                start: start_index,
+                end: self.pos,
+            };
+        }
+
+        // Find another comment or tag
         let next_comment = rest.find("{{--").unwrap_or(rest.len());
+        let next_tag = rest.find("<").unwrap_or(rest.len());
+        let step = next_comment.min(next_tag).max(1);
         let start = self.pos;
-        self.pos += next_comment;
+        self.pos += step;
 
         Token {
             kind: TokenKind::Text,
@@ -95,8 +131,8 @@ impl KerisLexer {
         // Consume the close comment
         if rest.starts_with("--}}") {
             let start = self.pos;
-            // Skip new line and probably a redundant text that come with new line
-            self.pos += 5;
+
+            self.pos += 4;
             self.mode = Mode::Text;
             return Token {
                 kind: TokenKind::CommentClose,
@@ -106,13 +142,84 @@ impl KerisLexer {
         }
 
         // Consume the comment body
-        let close_index = rest.find("--}}").unwrap_or(self.pos);
+        let close_comment_index = rest.find("--}}").unwrap_or(self.pos);
         let start = self.pos;
-        self.pos += close_index;
+        self.pos += close_comment_index;
         Token {
             kind: TokenKind::CommentBody,
             start,
             end: self.pos,
+        }
+    }
+
+    fn lex_tag(&mut self) -> Token {
+        self.skip_ascii_whitespace();
+        let rest = &self.src[self.pos..];
+
+        if rest.starts_with(">") {
+            let start_index = self.pos;
+            self.pos += 1;
+            self.mode = Mode::Text;
+            return Token {
+                kind: TokenKind::TagClose,
+                start: start_index,
+                end: self.pos,
+            };
+        }
+
+        if rest.starts_with("\"") {
+            let start_index = self.pos;
+            let rest = &self.src[self.pos + 1..];
+            let end = rest.find("\"").unwrap_or(rest.len()) + self.pos + 2;
+            self.pos = end;
+            return Token {
+                kind: TokenKind::TagAttrValue,
+                start: start_index,
+                end,
+            };
+        }
+
+        if rest.starts_with("=") {
+            let start_index = self.pos;
+            self.pos += 1;
+            return Token {
+                kind: TokenKind::Eq,
+                start: start_index,
+                end: self.pos,
+            };
+        }
+        // Lexing the tag attribute
+        let start = self.pos;
+        while self.pos < self.src.len() {
+            let b = self.src.as_bytes()[self.pos];
+            if b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b':') {
+                self.pos += 1;
+            } else {
+                break;
+            }
+        }
+
+        Token {
+            kind: TokenKind::TagAttr,
+            start,
+            end: self.pos,
+        }
+    }
+
+    fn consume_tag_name(&mut self) {
+        while self.pos < self.src.len() {
+            let b = self.src.as_bytes()[self.pos];
+            if b.is_ascii_alphanumeric() || matches!(b, b':' | b'.') {
+                self.pos += 1;
+            } else {
+                break;
+            }
+        }
+    }
+
+    fn skip_ascii_whitespace(&mut self) {
+        while self.pos < self.src.len() && self.src.as_bytes()[self.pos].is_ascii_whitespace() {
+            self.pos += 1;
         }
     }
 }
@@ -126,7 +233,4 @@ fn main() {
     let mut lexer = KerisLexer::new(&content);
     let tokens = lexer.tokenize();
     dbg!("{}", tokens);
-    // let content_str = content.as_str();
-    // println!("Start : {}\nEnd : {}", tokens[0].start, tokens[5].end);
-    // println!("Content: {}", &content_str[tokens[5].start..tokens[5].end]);
 }
