@@ -95,7 +95,8 @@ impl KerisLexer {
         // Consume the close comment
         if rest.starts_with("--}}") {
             let start = self.pos;
-            self.pos += 4;
+            // Skip new line and probably a redundant text that come with new line
+            self.pos += 5;
             self.mode = Mode::Text;
             return Token {
                 kind: TokenKind::CommentClose,
@@ -124,7 +125,8 @@ fn main() {
 
     let mut lexer = KerisLexer::new(&content);
     let tokens = lexer.tokenize();
-    let content_str = content.as_str();
-    println!("Start : {}\nEnd : {}", tokens[5].start, tokens[5].end);
-    println!("Content: {}", &content_str[tokens[5].start..tokens[5].end]);
+    dbg!("{}", tokens);
+    // let content_str = content.as_str();
+    // println!("Start : {}\nEnd : {}", tokens[0].start, tokens[5].end);
+    // println!("Content: {}", &content_str[tokens[5].start..tokens[5].end]);
 }
