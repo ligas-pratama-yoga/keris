@@ -7,7 +7,7 @@ use std::fs;
 
 use gtk4::prelude::*;
 
-use crate::{lexer::KerisLexer, parser::KerisParser, renderer::render_document};
+use crate::{lexer::KerisLexer, parser::KerisParser, renderer::WidgetRegistry};
 
 fn main() {
     let content = fs::read_to_string("hello.keris").unwrap_or_else(|e| {
@@ -28,22 +28,17 @@ fn main() {
         }
     };
 
+    let registry = WidgetRegistry::new();
+
     let app = libadwaita::Application::builder()
         .application_id("com.example.Keris")
         .build();
 
     app.connect_activate(move |app| {
-        let root = render_document(&doc, Some(app));
-        // If the root is already a window, present it; otherwise wrap in a window.
-        if let Some(window) = root.downcast_ref::<libadwaita::ApplicationWindow>() {
-            window.present();
-            return;
+        match registry.build_window(app, &doc) {
+            Ok(window) => window.present(),
+            Err(e) => eprintln!("Render error: {}", e),
         }
-        let window = libadwaita::ApplicationWindow::builder()
-            .application(app)
-            .content(&root)
-            .build();
-        window.present();
     });
 
     app.run();
