@@ -1,5 +1,7 @@
-{{-- Keris' Comment --}}
-{{-- TODO: Change Lexer so it can detect the unclosed open tag --}}
-<AdwApplication title="Hello Keris!" valign="center">
-  <AdwText>Hello Keris!</AdwText>
-</AdwApplication>
+<AdwApplicationWindow title="Hello Keris!">
+  <GtkBox orientation="vertical" spacing="12">
+    <AdwHeaderBar />
+    <GtkLabel label="Hello Keris!" />
+    <GtkButton label="Add task" />
+  </GtkBox>
+</AdwApplicationWindow>
