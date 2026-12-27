@@ -1,4 +1,5 @@
 {{-- Keris' Comment --}}
+{{-- TODO: Change Lexer so it can detect the unclosed open tag --}}
 <AdwApplication title="Hello Keris!" valign="center">
   <AdwText>Hello Keris!</AdwText>
 </AdwApplication>

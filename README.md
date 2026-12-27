@@ -1,8 +1,10 @@
 # Keris Indonesian's Blade : Forge your interface
 
-Keris is a fast template engine built for web developer who wants to learn GTK _the easy way_.
+Keris is a fast template engine built for web developer who wants
+to learn GTK _the easy way_.
 
-> _Status:_ Its still in early development. The syntax below is a proposed design and may change in the future.
+> _Status:_ It's still in early development.
+> The syntax below is a proposed design and may change in the future.
 
 ## Why Keris?
 
@@ -43,6 +45,10 @@ to develop my skill.
 - [ ] Parse tags and attributes
 - [ ] Create widgets from the tree
 - [ ] Handle interpolation `{{}}`
-- [ ] @if and @else directives
+- [ ] `@if` and `@else` directives
 - [ ] Signal binding
+- [ ] Bringing treesitter power
+- [ ] LSP
+- [ ] Correct it with a linter
+- [ ] Formatting the file with formatter
 - [ ] Reusable components and layout

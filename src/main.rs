@@ -1,6 +1,11 @@
+mod ast;
+mod parser;
+
 use std::fs;
 
-#[derive(PartialEq, Eq, Debug)]
+use crate::parser::KerisParser;
+
+#[derive(PartialEq, Eq, Debug, Clone, Copy)]
 enum TokenKind {
     Text,
     CommentOpen,  // {{--
@@ -9,19 +14,19 @@ enum TokenKind {
     TagOpen,      // <Name
     TagClose,     // >
     TagOpenClose, // </Name
-    TagAttr,
-    TagAttrValue,
-    Eq,
-    Eof,
+    TagAttr,      // All hail to the attribute
+    TagAttrValue, // Its the attribute value
+    Eq,           // Equal sign
+    Eof,          // End of file
 }
 
 enum Mode {
-    Text, // Might be the default?
+    Text, // Might be the default? Yeah, it is
     Tag,
     Comment,
 }
 
-#[derive(PartialEq, Eq, Debug)]
+#[derive(PartialEq, Eq, Debug, Clone)]
 struct Token {
     kind: TokenKind,
     start: usize,
@@ -34,6 +39,7 @@ struct KerisLexer {
     mode: Mode,
 }
 
+// TODO: Change TagAttrValue to be lex to quote open, quote close, etc
 impl KerisLexer {
     // i think i need to make it string slice with some lifetime
     pub fn new(src: &String) -> Self {
@@ -75,54 +81,69 @@ impl KerisLexer {
     }
 
     fn lex_text(&mut self) -> Token {
-        let rest = &self.src[self.pos..];
+        loop {
+            if self.pos >= self.src.len() {
+                return Token {
+                    kind: TokenKind::Eof,
+                    start: self.src.len(),
+                    end: self.src.len(),
+                };
+            }
 
-        if rest.starts_with("{{--") {
-            let start_index = self.pos;
-            self.pos += 4;
-            self.mode = Mode::Comment;
+            let rest = &self.src[self.pos..];
+
+            if rest.starts_with("{{--") {
+                let start_index = self.pos;
+                self.pos += 4;
+                self.mode = Mode::Comment;
+                return Token {
+                    kind: TokenKind::CommentOpen,
+                    start: start_index,
+                    end: self.pos,
+                };
+            }
+
+            if rest.starts_with("</") {
+                let start_index = self.pos;
+                self.pos += 2;
+                self.consume_tag_name();
+                self.mode = Mode::Tag;
+                return Token {
+                    kind: TokenKind::TagOpenClose,
+                    start: start_index,
+                    end: self.pos,
+                };
+            }
+
+            if rest.starts_with('<') {
+                let start_index = self.pos;
+                self.pos += 1;
+                self.consume_tag_name();
+                self.mode = Mode::Tag;
+                return Token {
+                    kind: TokenKind::TagOpen,
+                    start: start_index,
+                    end: self.pos,
+                };
+            }
+
+            // Find another comment or tag
+            let next_comment = rest.find("{{--").unwrap_or(rest.len());
+            let next_tag = rest.find('<').unwrap_or(rest.len());
+            let step = next_comment.min(next_tag).max(1);
+            let start = self.pos;
+            self.pos += step;
+            let slice = &self.src[start..self.pos];
+
+            if slice.trim().is_empty() {
+                continue;
+            }
+
             return Token {
-                kind: TokenKind::CommentOpen,
-                start: start_index,
+                kind: TokenKind::Text,
+                start,
                 end: self.pos,
             };
-        }
-
-        if rest.starts_with("</") {
-            let start_index = self.pos;
-            self.pos += 2;
-            self.consume_tag_name();
-            self.mode = Mode::Tag;
-            return Token {
-                kind: TokenKind::TagOpenClose,
-                start: start_index,
-                end: self.pos,
-            };
-        }
-
-        if rest.starts_with("<") {
-            let start_index = self.pos;
-            self.pos += 1;
-            self.consume_tag_name();
-            self.mode = Mode::Tag;
-            return Token {
-                kind: TokenKind::TagOpen,
-                start: start_index,
-                end: self.pos,
-            };
-        }
-
-        // Find another comment or tag
-        let next_comment = rest.find("{{--").unwrap_or(rest.len());
-        let next_tag = rest.find("<").unwrap_or(rest.len());
-        let step = next_comment.min(next_tag).max(1);
-        let start = self.pos;
-        self.pos += step;
-
-        Token {
-            kind: TokenKind::Text,
-            start,
-            end: self.pos,
         }
     }
 
@@ -232,5 +253,16 @@ fn main() {
 
     let mut lexer = KerisLexer::new(&content);
     let tokens = lexer.tokenize();
-    dbg!("{}", tokens);
+    let mut parser = KerisParser::new(content, tokens);
+    let doc = match parser.parse_document() {
+        Ok(doc) => doc,
+        Err(errors) => {
+            for err in errors {
+                eprintln!("Error detected in bytes {}: {}", err.pos, err.message);
+            }
+            std::process::exit(1);
+        }
+    };
+
+    dbg!("{}", doc);
 }
