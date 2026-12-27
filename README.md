@@ -13,7 +13,7 @@ And for that task, i think bringing GTK components to Blade-like
 template engine will be more fascinating.
 But, why i don't use XML/UI instead? We know that XML/UI components is too
 verbose and i think the Blueprint
-one is good, yet it don't give me a click.
+is good, yet it don't give me a click.
 After all, i just want to build something and _bringing more people_
 for/to the community. So, this just some sort of project
 to develop my skill.
@@ -42,8 +42,8 @@ to develop my skill.
 
 ## Roadmap
 
-- [ ] Parse tags and attributes
-- [ ] Create widgets from the tree
+- [x] Parse tags and attributes
+- [ ] Create widgets from the tree/Renderer
 - [ ] Handle interpolation `{{}}`
 - [ ] `@if` and `@else` directives
 - [ ] Signal binding

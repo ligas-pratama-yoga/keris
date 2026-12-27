@@ -1,6 +1,6 @@
 use crate::{
-    Token, TokenKind,
     ast::{Attribute, Document, Element, Node},
+    lexer::{Token, TokenKind},
 };
 
 #[derive(Debug)]
@@ -67,6 +67,13 @@ impl KerisParser {
                         self.bump();
                     }
                 }
+                TokenKind::TagSelfClose => {
+                    let token = self.bump();
+                    errors.push(ParseError {
+                        pos: token.start,
+                        message: format!("Unexpected self-closing tag {}", self.slice(&token)),
+                    });
+                }
                 _ => match self.parse_node() {
                     Ok(node) => nodes.push(node),
                     Err(err) => {
@@ -123,7 +130,7 @@ impl KerisParser {
         let name = self.slice(&open_tok).trim_start_matches('<').to_string();
 
         let mut attrs = Vec::<Attribute>::new();
-        while !matches!(self.peek().kind, TokenKind::TagClose | TokenKind::Eof) {
+        while !matches!(self.peek().kind, TokenKind::TagClose | TokenKind::TagSelfClose | TokenKind::Eof) {
             if self.peek().kind != TokenKind::TagAttr {
                 let bad = self.bump();
                 return Err(ParseError {
@@ -162,34 +169,39 @@ impl KerisParser {
             });
         }
 
-        if self.peek().kind == TokenKind::TagClose {
-            self.bump();
-        }
-
         let mut children = Vec::<Node>::new();
-        loop {
-            match self.peek().kind {
-                TokenKind::Eof => {
-                    return Err(ParseError {
-                        pos: self.peek().start,
-                        message: format!("Tag <{name}> not closed yet!"),
-                    });
-                }
-                TokenKind::TagOpenClose => {
-                    let close_tok = self.bump();
-                    let close_name = self.slice(&close_tok).trim_start_matches("</").to_string();
-                    if self.peek().kind == TokenKind::TagClose {
-                        self.bump();
-                    }
-                    if close_name != name {
+
+        if self.peek().kind == TokenKind::TagSelfClose {
+            self.bump();
+        } else {
+            if self.peek().kind == TokenKind::TagClose {
+                self.bump();
+            }
+
+            loop {
+                match self.peek().kind {
+                    TokenKind::Eof => {
                         return Err(ParseError {
-                            pos: close_tok.start,
-                            message: format!("Couldn't find any close tag for <{name}>!"),
+                            pos: self.peek().start,
+                            message: format!("Tag <{name}> not closed yet!"),
                         });
                     }
-                    break;
+                    TokenKind::TagOpenClose => {
+                        let close_tok = self.bump();
+                        let close_name = self.slice(&close_tok).trim_start_matches("</").to_string();
+                        if self.peek().kind == TokenKind::TagClose {
+                            self.bump();
+                        }
+                        if close_name != name {
+                            return Err(ParseError {
+                                pos: close_tok.start,
+                                message: format!("Couldn't find any close tag for <{name}>!"),
+                            });
+                        }
+                        break;
+                    }
+                    _ => children.push(self.parse_node()?),
                 }
-                _ => children.push(self.parse_node()?),
             }
         }
 
@@ -209,30 +221,3 @@ impl KerisParser {
         }
     }
 }
-
-// Result should be:
-// Document {
-//     nodes: [
-//         Comment {
-//             text: " Keris' Comment ",
-//             span: 0..24,
-//         },
-//         Element {
-//             name: "AdwApplication",
-//             attrs: [
-//                 Attr { name: "title",  value: Static("Hello Keris!"), span: 41..61 },
-//                 Attr { name: "valign", value: Static("center"),       span: 62..77 },
-//             ],
-//             children: [
-//                 Element {
-//                     name: "AdwText",
-//                     attrs: [],
-//                     children: [
-//                         Text { value: "Hello Keris!", span: 90..102 },
-//                     ],
-//                 },
-//             ],
-//             span: 25..130,
-//         },
-//     ],
-// }
