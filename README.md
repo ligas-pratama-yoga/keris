@@ -8,15 +8,7 @@ to learn GTK _the easy way_.
 
 ## Why Keris?
 
-I don't know. But, i think it will be cool if we can develop GTK apps, faster.
-And for that task, i think bringing GTK components to Blade-like
-template engine will be more fascinating.
-But, why i don't use XML/UI instead? We know that XML/UI components is too
-verbose and i think the Blueprint
-is good, yet it don't give me a click.
-After all, i just want to build something and _bringing more people_
-for/to the community. So, this just some sort of project
-to develop my skill.
+Nahhh, don't use this.
 
 ## Proposed syntax
 
