@@ -3,5 +3,6 @@
     <AdwHeaderBar />
     <GtkLabel label="Hello Keris!" />
     <GtkButton label="Add task" />
+    <GtkButton label="Add task" />
   </GtkBox>
 </AdwApplicationWindow>
