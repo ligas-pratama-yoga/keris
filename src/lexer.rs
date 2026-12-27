@@ -5,8 +5,8 @@ pub enum TokenKind {
     CommentClose, // --}}
     CommentBody,  // All between CommentOpen and CommentClose
     TagOpen,      // <Name
-        TagClose,      // >
-    TagSelfClose,  // />
+    TagClose,     // >
+    TagSelfClose, // />
     TagOpenClose, // </Name
     TagAttr,      // All hail to the attribute
     TagAttrValue, // Its the attribute value
