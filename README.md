@@ -8,7 +8,7 @@ to learn GTK _the easy way_.
 
 ## Why Keris?
 
-Nahhh, don't use this.
+Nahhh, this just an experimental build.
 
 ## Proposed syntax
 
